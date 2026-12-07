@@ -34,8 +34,11 @@ const mt=$(".burger"),menu=$("#menu");mt.onclick=()=>{const o=mt.getAttribute("a
 menu.onclick=e=>{if(e.target.closest("a")){mt.setAttribute("aria-expanded","false");menu.classList.remove("open")}};
 /* résumé dialog */
 const dlg=$(".resume");$$("[data-resume]").forEach(b=>b.onclick=()=>dlg.showModal());$(".x").onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};$(".print").onclick=()=>print();
-/* contact form -> mailto */
-const f=$("#form"),fb=$("#fb");f.onsubmit=e=>{e.preventDefault();if(!f.reportValidity())return;const d=new FormData(f),name=d.get("name").trim(),em=d.get("email").trim(),m=d.get("message").trim();
-if(!name||!em||!m){fb.textContent="Please complete all fields before opening your email draft.";fb.className="fb err";return}
-location.href=`mailto:abeniteketel@gmail.com?subject=${encodeURIComponent("Portfolio inquiry from "+name)}&body=${encodeURIComponent(`From: ${name}\nEmail: ${em}\n\n${m}`)}`;fb.textContent="Your email draft is ready. Send it from your email app to finish.";fb.className="fb ok"};
+/* contact form -> backend */
+const f=$("#form"),fb=$("#fb"),submitButton=f.querySelector('button[type="submit"]');f.onsubmit=async e=>{e.preventDefault();if(!f.reportValidity())return;const d=new FormData(f),name=d.get("name").trim(),email=d.get("email").trim(),message=d.get("message").trim();
+if(!name||!email||!message){fb.textContent="Please complete all fields before sending your message.";fb.className="fb err";return}
+const originalLabel=submitButton.textContent;submitButton.disabled=true;submitButton.textContent="Sending…";fb.textContent="Sending your message…";fb.className="fb";
+try{const response=await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,email,message})});const result=await response.json();if(!response.ok)throw new Error(result.error||"Unable to send your message. Please try again.");fb.textContent=result.message;fb.className="fb ok";f.reset()}
+catch(error){fb.textContent=error instanceof Error?error.message:"Unable to send your message. Please try again.";fb.className="fb err"}
+finally{submitButton.disabled=false;submitButton.textContent=originalLabel}};
 $("#yr").textContent=new Date().getFullYear();
